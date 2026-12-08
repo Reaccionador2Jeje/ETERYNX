@@ -75,7 +75,86 @@ async function handleApi(request, url, env) {
     return json({ name: "ETERYNX World API", version: API_VERSION, status: "online", endpoints: ["/api/health", "/api/worlds", "/api/auth/github/start", "/api/auth/me", "/api/github/repos", "/api/github/connections"] }, 200, request, env);
   }
   if (path === "/api/health" && request.method === "GET") {
-    return json({ ok: true, service: "eterynx-api", status: "healthy", version: API_VERSION, timestamp: new Date().toISOString(), githubOAuthConfigured: Boolean(env.GITHUB_CLIENT_ID), sessionStoreConfigured: Boolean(kv(env)) }, 200, request, env);
+    return json({ ok: true, service: "eterynx-api", status: "healthy", version: API_VERSION, timestamp: new Date().toISOString(), githubOAuthConfigured: Boolean(env.GITHUB_CLIENT_ID && env.GITHUB_CLIENT_SECRET), githubDeviceFlowConfigured: Boolean(env.GITHUB_CLIENT_ID), sessionStoreConfigured: Boolean(kv(env)) }, 200, request, env);
+  }
+  if (path === "/api/auth/github/device/start" && request.method === "POST") {
+    if (!env.GITHUB_CLIENT_ID || !kv(env)) return error("DEVICE_AUTH_NOT_CONFIGURED", "Set the public GITHUB_CLIENT_ID Worker variable and WORLDS_KV binding.", 503, request, env);
+    try {
+      const response = await fetch("https://github.com/login/device/code", {
+        method: "POST",
+        headers: { accept: "application/json", "content-type": "application/json" },
+        body: JSON.stringify({ client_id: env.GITHUB_CLIENT_ID, scope: "read:user user:email" }),
+      });
+      const device = await response.json();
+      if (!response.ok || !device.device_code || !device.user_code) return error("DEVICE_AUTH_START_FAILED", device.error_description || "GitHub could not start device authorization. Check that Enable Device Flow is active in the OAuth App.", 502, request, env);
+      const pollId = randomId(24);
+      const interval = Math.max(5, Number(device.interval) || 5);
+      const expiresIn = Math.max(60, Number(device.expires_in) || 900);
+      await kv(env).put(`device-flow:${pollId}`, JSON.stringify({
+        deviceCode: device.device_code,
+        interval,
+        nextPollAt: Date.now() + interval * 1000,
+        expiresAt: Date.now() + expiresIn * 1000,
+      }), { expirationTtl: expiresIn });
+      return json({ ok: true, poll_id: pollId, user_code: device.user_code, verification_uri: device.verification_uri || "https://github.com/login/device", interval, expires_in: expiresIn }, 200, request, env);
+    } catch {
+      return error("DEVICE_AUTH_START_FAILED", "Could not contact GitHub to start device authorization.", 502, request, env);
+    }
+  }
+  if (path === "/api/auth/github/device/poll" && request.method === "POST") {
+    if (!env.GITHUB_CLIENT_ID || !kv(env)) return error("DEVICE_AUTH_NOT_CONFIGURED", "GitHub device authorization is not configured.", 503, request, env);
+    let body;
+    try { body = await request.json(); } catch { return error("INVALID_JSON", "Send a JSON request body.", 400, request, env); }
+    const pollId = String(body.poll_id || "");
+    if (!/^[a-f0-9]{48}$/.test(pollId)) return error("INVALID_DEVICE_SESSION", "The device authorization session is invalid.", 400, request, env);
+    const key = `device-flow:${pollId}`;
+    const flow = await kv(env).get(key, "json");
+    if (!flow) return error("DEVICE_SESSION_EXPIRED", "The GitHub authorization code expired. Start again.", 410, request, env);
+    if (Date.now() >= flow.expiresAt) {
+      await kv(env).delete(key);
+      return error("DEVICE_SESSION_EXPIRED", "The GitHub authorization code expired. Start again.", 410, request, env);
+    }
+    if (Date.now() < flow.nextPollAt) {
+      return json({ ok: true, pending: true, retry_after: Math.max(1, Math.ceil((flow.nextPollAt - Date.now()) / 1000)) }, 200, request, env);
+    }
+    flow.nextPollAt = Date.now() + flow.interval * 1000;
+    await kv(env).put(key, JSON.stringify(flow), { expirationTtl: Math.max(60, Math.ceil((flow.expiresAt - Date.now()) / 1000)) });
+    try {
+      const tokenResponse = await fetch("https://github.com/login/oauth/access_token", {
+        method: "POST",
+        headers: { accept: "application/json", "content-type": "application/json" },
+        body: JSON.stringify({
+          client_id: env.GITHUB_CLIENT_ID,
+          device_code: flow.deviceCode,
+          grant_type: "urn:ietf:params:oauth:grant-type:device_code",
+        }),
+      });
+      const tokenData = await tokenResponse.json();
+      if (tokenData.error === "authorization_pending") return json({ ok: true, pending: true, retry_after: flow.interval }, 200, request, env);
+      if (tokenData.error === "slow_down") {
+        flow.interval += 5;
+        flow.nextPollAt = Date.now() + flow.interval * 1000;
+        await kv(env).put(key, JSON.stringify(flow), { expirationTtl: Math.max(60, Math.ceil((flow.expiresAt - Date.now()) / 1000)) });
+        return json({ ok: true, pending: true, retry_after: flow.interval }, 200, request, env);
+      }
+      if (tokenData.error) {
+        await kv(env).delete(key);
+        return error("DEVICE_AUTH_REJECTED", tokenData.error_description || tokenData.error, 400, request, env);
+      }
+      if (!tokenResponse.ok || !tokenData.access_token) return error("DEVICE_AUTH_PENDING", "GitHub has not completed authorization yet.", 400, request, env);
+      const user = await githubApi("/user", tokenData.access_token);
+      const sessionId = randomId();
+      await kv(env).put(`session:${sessionId}`, JSON.stringify({
+        accessToken: tokenData.access_token,
+        user: { id: user.id, login: user.login, name: user.name || user.login, avatar_url: user.avatar_url, html_url: user.html_url },
+        createdAt: new Date().toISOString(),
+        connections: [],
+      }), { expirationTtl: 60 * 60 * 24 * 7 });
+      await kv(env).delete(key);
+      return json({ ok: true, authenticated: true, session_id: sessionId, user: { id: user.id, login: user.login, name: user.name || user.login, avatar_url: user.avatar_url, html_url: user.html_url } }, 200, request, env);
+    } catch {
+      return error("DEVICE_AUTH_POLL_FAILED", "Could not verify the GitHub device authorization.", 502, request, env);
+    }
   }
   if (path === "/api/auth/github/start" && request.method === "GET") {
     if (!env.GITHUB_CLIENT_ID || !kv(env)) return error("AUTH_NOT_CONFIGURED", "GitHub OAuth and WORLDS_KV must be configured in the Worker.", 503, request, env);
