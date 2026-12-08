@@ -171,6 +171,61 @@ $('#ai-open-provider').addEventListener('click',()=>{
  window.open(p.url,'_blank','noopener,noreferrer');
 });
 
+// Optional local agent bridge. The token is kept in memory only.
+let bridgeAgents=[];
+let bridgeConnected=false;
+let bridgeBusy=false;
+function bridgeBase(){return ($('#ai-bridge-url').value.trim()||'http://127.0.0.1:4179').replace(/\\/$/,'')}
+function bridgeHeaders(){return {'authorization':'Bearer '+$('#ai-bridge-token').value.trim(),'content-type':'application/json'}}
+function bridgeStatus(message){$('#ai-bridge-status').textContent=message}
+function updateBridgeRunButton(){
+ const selected=$('#ai-provider').value;
+ const supported=bridgeAgents.some(agent=>agent.id===selected&&agent.available);
+ $('#ai-run-local').disabled=!bridgeConnected||!supported||bridgeBusy;
+}
+async function bridgeRequest(path,options={}){
+ const response=await fetch(bridgeBase()+path,{...options,headers:{...bridgeHeaders(),...(options.headers||{})}});
+ const payload=await response.json().catch(()=>({}));
+ if(!response.ok)throw new Error(payload.error||'Local bridge request failed');
+ return payload;
+}
+$('#ai-bridge-connect').addEventListener('click',async()=>{
+ bridgeStatus('Connecting to Lubuntu…');
+ try{
+  const health=await fetch(bridgeBase()+'/api/health');
+  if(!health.ok)throw new Error('Bridge is not responding at this address.');
+  const payload=await bridgeRequest('/api/agents');
+  bridgeAgents=payload.agents||[];
+  bridgeConnected=true;
+  const ready=bridgeAgents.filter(agent=>agent.available).map(agent=>agent.name);
+  bridgeStatus(ready.length?'Connected · Available: '+ready.join(', '):'Connected, but no supported agent CLI was detected. Install and sign in to a supported CLI.');
+  updateBridgeRunButton();
+ }catch(error){bridgeConnected=false;bridgeAgents=[];updateBridgeRunButton();bridgeStatus(error.message+' Keep the bridge terminal running and check the token.')}
+});
+$('#ai-provider').addEventListener('change',updateBridgeRunButton);
+$('#ai-run-local').addEventListener('click',async()=>{
+ if(bridgeBusy)return;
+ try{
+  const prompt=buildAiTask();
+  bridgeBusy=true;updateBridgeRunButton();
+  $('#ai-bridge-output').hidden=false;$('#ai-bridge-output').textContent='Submitting task…';
+  const created=await bridgeRequest('/api/tasks',{method:'POST',body:JSON.stringify({agent:$('#ai-provider').value,prompt})});
+  const taskId=created.task.id;
+  bridgeStatus('Task submitted. Approve it in the Lubuntu terminal by typing YES.');
+  const poll=async()=>{
+   try{
+    const result=await bridgeRequest('/api/tasks/'+taskId);
+    const task=result.task;
+    $('#ai-bridge-output').textContent=(task.output||'').slice(-12000)||(task.status==='awaiting_approval'?'Waiting for terminal approval…':task.status==='running'?'Agent is working…':'No output yet.');
+    if(['awaiting_approval','running'].includes(task.status)){setTimeout(poll,1600);return}
+    bridgeBusy=false;updateBridgeRunButton();
+    bridgeStatus(task.status==='completed'?'Task completed. Review the repository changes before committing.':task.status==='rejected'?'Task rejected in terminal.':'Task '+task.status+(task.error?' · '+task.error:''));
+   }catch(error){bridgeBusy=false;updateBridgeRunButton();bridgeStatus('Could not read task status: '+error.message)}
+  };
+  setTimeout(poll,700);
+ }catch(error){bridgeBusy=false;updateBridgeRunButton();bridgeStatus(error.message)}
+});
+
 async function loadWorldCatalog(){try{const response=await fetch(`${ETERYNX_API}/api/worlds`);if(!response.ok)throw new Error('World API unavailable');const payload=await response.json();if(!payload.ok||!Array.isArray(payload.worlds))throw new Error('Invalid world catalog response');catalog.push(...payload.worlds);showToast('Connected to ETERYNX World API')}catch(apiError){try{const response=await fetch(`${import.meta.env.BASE_URL}worlds/index.json`);if(!response.ok)throw new Error('World directory unavailable');catalog.push(...await response.json());showToast('Using offline catalog fallback')}catch{showToast('Could not load world catalog')}}renderCatalog();openHub()}
 consumeGithubCallback();
 refreshGithubSession();
