@@ -15,6 +15,7 @@
   ],
   "vars": {
     "FRONTEND_URL": "https://reaccionador2jeje.github.io/ETERYNX",
-    "FRONTEND_ORIGIN": "https://reaccionador2jeje.github.io"
+    "FRONTEND_ORIGIN": "https://reaccionador2jeje.github.io",
+    "GITHUB_CLIENT_ID": "Ov23liVKSn6RhI2Rnirc"
   }
 }
