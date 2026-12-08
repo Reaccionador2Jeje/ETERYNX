@@ -1,42 +1,27 @@
 <!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#080d18" />
-    <meta name="description" content="ETERYNX — explore a universe of worlds." />
-    <title>ETERYNX — Genesis</title>
-  </head>
-  <body>
-    <div id="app">
-      <header class="topbar">
-        <a class="brand" href="#" aria-label="ETERYNX home"><span class="brand-mark">E</span><span>ETERYNX</span></a>
-        <div class="world-meta"><span class="live-dot"></span><span id="world-name">GENESIS</span><span class="version">WORLD 001</span></div>
-        <div class="top-actions">
-          <button id="import-btn" class="icon-btn" title="Import .etx world">Import</button>
-          <button id="export-btn" class="primary-btn">Export world</button>
-          <input id="file-input" type="file" accept=".etx,application/json" hidden />
-        </div>
-      </header>
-      <main>
-        <div id="viewport" aria-label="3D world viewport"></div>
-        <section class="intro-panel">
-          <div class="eyebrow">ETERYNX REALITY ENGINE <span>·</span> 0.1.0</div>
-          <h1 id="hero-title">A world<br/><em>without limits.</em></h1>
-          <p id="world-description">An untouched fragment of a new reality. Walk forward and discover what exists beyond the horizon.</p>
-          <div class="world-stats"><div><strong id="entity-count">—</strong><span>ENTITIES</span></div><div><strong>3D</strong><span>REALTIME</span></div><div><strong>LOCAL</strong><span>WORLD DATA</span></div></div>
-          <button id="enter-btn" class="enter-btn">ENTER WORLD <span>↗</span></button>
-        </section>
-        <div class="crosshair" aria-hidden="true"><i></i><b></b></div>
-        <div class="bottom-hud"><span id="coordinates">X 0.0&nbsp;&nbsp; Y 1.7&nbsp;&nbsp; Z 0.0</span><span id="engine-status">WEBGL · INITIALIZING</span></div>
-        <div class="mobile-controls" id="mobile-controls">
-          <div class="joystick" id="joystick"><div class="stick" id="stick"></div></div>
-          <div class="look-hint">DRAG TO LOOK</div>
-        </div>
-        <div class="toast" id="toast" role="status"></div>
-      </main>
-      <footer><span>ETERYNX MULTIVERSE</span><span>INDEPENDENT WORLDS. INFINITE POSSIBILITIES.</span><span>© 2026</span></footer>
-    </div>
-    <script type="module" src="/src/main.js"></script>
-  </body>
-</html>
+<html lang="es">
+<head>
+<meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
+<meta name="theme-color" content="#080d18"/><meta name="description" content="ETERYNX — descubre, crea y explora universos 3D."/>
+<title>ETERYNX — Multiverse</title></head>
+<body><div id="app">
+<header class="topbar">
+<a class="brand" href="#" id="home-link"><span class="brand-mark">E</span><span>ETERYNX</span></a>
+<div class="world-meta"><span class="live-dot"></span><span id="world-name">MULTIVERSE HUB</span><span class="version">PLATFORM 0.2</span></div>
+<div class="top-actions"><button id="hub-btn" class="icon-btn">Worlds</button><button id="import-btn" class="icon-btn">Import .etx</button><button id="export-btn" class="primary-btn" disabled>Export</button><input id="file-input" type="file" accept=".etx,application/json" hidden/></div>
+</header>
+<main>
+<div id="viewport" aria-label="3D world viewport"></div>
+<section id="hub" class="hub">
+<div class="hub-heading"><div><div class="eyebrow">YOUR GATEWAY TO THE MULTIVERSE</div><h1>One platform.<br/><em>Infinite worlds.</em></h1><p>Discover new realities, jump between universes or create one of your own.</p></div><button id="create-btn" class="create-btn">＋ CREATE WORLD</button></div>
+<div class="section-heading"><div><h2>Explore worlds</h2><span id="world-total">Loading worlds…</span></div><span class="section-tag">ETX UNIVERSE DIRECTORY</span></div>
+<div id="world-grid" class="world-grid"></div>
+<div class="hub-bottom"><span>YOUR WORLDS ARE YOURS</span><span>IMPORT · CREATE · EXPLORE · EXPORT</span></div>
+</section>
+<section class="intro-panel hidden"><div class="eyebrow">ETERYNX REALITY ENGINE · 0.2.0</div><h1 id="hero-title">A world<br/><em>without limits.</em></h1><p id="world-description">A new reality awaits.</p><div class="world-stats"><div><strong id="entity-count">—</strong><span>ENTITIES</span></div><div><strong>3D</strong><span>REALTIME</span></div><div><strong>ETX</strong><span>WORLD FILE</span></div></div><button id="enter-btn" class="enter-btn">ENTER WORLD ↗</button></section>
+<div class="crosshair" aria-hidden="true"><i></i><b></b></div>
+<div class="bottom-hud"><span id="coordinates">X 0.0 Y 1.7 Z 0.0</span><span id="engine-status">WEBGL · INITIALIZING</span></div>
+<div class="mobile-controls" id="mobile-controls"><div class="joystick" id="joystick"><div class="stick" id="stick"></div></div><div class="look-hint">DRAG TO LOOK</div></div>
+<div class="toast" id="toast" role="status"></div>
+</main><footer><span>ETERYNX MULTIVERSE</span><span>INDEPENDENT WORLDS. INFINITE POSSIBILITIES.</span><span>© 2026</span></footer></div>
+<script type="module" src="/src/main.js"></script></body></html>
