@@ -45,3 +45,22 @@ ETERYNX 0.1.0 is a local-first prototype. Multiplayer synchronization, accounts,
 ## License
 
 MIT
+
+## OpenCode development assistant
+
+This repository includes project-level OpenCode configuration:
+
+- `AGENTS.md`: shared engineering rules and architecture context.
+- `opencode.jsonc`: project configuration using the official OpenCode schema.
+- `.opencode/agents/eternyx-reviewer.md`: read-only code and security reviewer.
+- `.opencode/agents/eternyx-architect.md`: architecture specialist.
+- `.opencode/commands/eternyx-audit.md`: `/eternyx-audit` review command.
+- `.opencode/commands/eternyx-feature.md`: `/eternyx-feature` implementation command.
+
+Open the repository folder with OpenCode and choose a model/provider in your own OpenCode setup. No provider, API key, or paid model is hard-coded in this repository.
+
+Useful commands inside OpenCode:
+
+- `/eternyx-audit` — inspect the project without changing files.
+- `/eternyx-feature add a world selection screen` — implement a requested feature.
+
