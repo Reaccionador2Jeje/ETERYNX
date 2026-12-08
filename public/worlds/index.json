@@ -1,0 +1,6 @@
+[
+  {"id":"genesis","name":"Genesis","description":"The first discovered reality: quiet valleys, distant towers and an open horizon.","category":"STARTER WORLD","color":"#82b9ad","file":"/ETERYNX/worlds/genesis.etx"},
+  {"id":"neon-city","name":"Neon City","description":"A luminous megacity beneath a violet night sky.","category":"SCI-FI CITY","color":"#a34ce0","file":"/ETERYNX/worlds/neon-city.etx"},
+  {"id":"red-frontier","name":"Red Frontier","description":"A vast desert world of copper dunes and ancient formations.","category":"DESERT REALM","color":"#c56b45","file":"/ETERYNX/worlds/red-frontier.etx"},
+  {"id":"azure","name":"Azure Isles","description":"A tranquil blue world surrounded by strange floating forms.","category":"FANTASY REALM","color":"#398eb5","file":"/ETERYNX/worlds/azure.etx"}
+]
