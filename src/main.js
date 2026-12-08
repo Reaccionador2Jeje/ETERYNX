@@ -85,6 +85,7 @@ const ETERYNX_API='https://eterynx.cristopheriguaran-7.workers.dev';
 
 const GITHUB_SESSION_KEY='eterynx:github-session';
 let githubSession=sessionStorage.getItem(GITHUB_SESSION_KEY)||'';
+let githubPollTimer=null, githubPollId='';
 function githubHeaders(){return {'content-type':'application/json',...(githubSession?{authorization:`Bearer ${githubSession}`}:{})}}
 async function githubRequest(path,options={}){const response=await fetch(`${ETERYNX_API}${path}`,{...options,headers:{...githubHeaders(),...(options.headers||{})}});const payload=await response.json().catch(()=>({}));if(!response.ok)throw new Error(payload.error?.message||'GitHub request failed');return payload}
 function setGithubUser(user){const target=$('#github-user');if(!user){target.classList.add('hidden');target.replaceChildren();$('#github-status').textContent='Sign in to connect your GitHub repositories and manage your worlds.';$('#github-login').classList.remove('hidden');$('#github-refresh').classList.add('hidden');$('#github-logout').classList.add('hidden');$('#github-repo-browser').classList.add('hidden');$('#github-account-btn').textContent='Sign in with GitHub';return}const avatar=document.createElement('img');avatar.src=user.avatar_url;avatar.alt='';const label=document.createElement('strong');label.textContent=user.name||user.login;const handle=document.createElement('span');handle.textContent='@'+user.login;target.replaceChildren(avatar,label,handle);target.classList.remove('hidden');$('#github-status').textContent='Your GitHub account is connected. Select a public repository to add it to your ETERYNX library.';$('#github-login').classList.add('hidden');$('#github-refresh').classList.remove('hidden');$('#github-logout').classList.remove('hidden');$('#github-repo-browser').classList.remove('hidden');$('#github-account-btn').textContent='@'+user.login}
@@ -92,7 +93,32 @@ async function loadGithubRepositories(){const list=$('#github-repo-list');list.t
 function renderGithubConnections(items){const target=$('#github-connected-list');target.replaceChildren();if(!items.length)return;const heading=document.createElement('h3');heading.textContent='Connected repositories';target.append(heading);for(const item of items){const row=document.createElement('div');row.className='connected-repo';const link=document.createElement('a');link.href=item.html_url;link.target='_blank';link.rel='noopener noreferrer';link.textContent=item.full_name;const status=document.createElement('span');status.textContent=item.world_path?'ETX world detected':'Repository connected';row.append(link,status);if(item.world_path){const open=document.createElement('button');open.className='open-repo-world';open.textContent='Open world';open.addEventListener('click',async()=>{try{const result=await githubRequest(`/api/github/connections/${item.full_name}/world`);buildWorld(result.world);showToast('Imported '+result.world.world.name+' from GitHub')}catch(error){showToast(error.message)}});row.append(open)}target.append(row)}}
 async function connectGithubRepository(fullName){try{const result=await githubRequest('/api/github/connections',{method:'POST',body:JSON.stringify({full_name:fullName})});showToast('Connected '+result.repository.full_name);await loadGithubRepositories()}catch(error){showToast(error.message)}}
 async function refreshGithubSession(){if(!githubSession){setGithubUser(null);return}try{const result=await githubRequest('/api/auth/me');setGithubUser(result.user);await loadGithubRepositories()}catch{sessionStorage.removeItem(GITHUB_SESSION_KEY);githubSession='';setGithubUser(null)}}
-$('#github-login').addEventListener('click',()=>{location.href=`${ETERYNX_API}/api/auth/github/start`});
+async function beginGithubDeviceFlow(){
+ try{
+  const start=await githubRequest('/api/auth/github/device/start',{method:'POST'});
+  githubPollId=start.poll_id;
+  $('#github-device-code').textContent=start.user_code;
+  $('#github-device-link').href=start.verification_uri;
+  $('#github-device-status').textContent='Open GitHub, enter the code, and approve ETERYNX. This window will finish automatically.';
+  $('#github-device-dialog').classList.remove('hidden');
+  const poll=async()=>{
+   if(!githubPollId)return;
+   try{
+    const result=await githubRequest('/api/auth/github/device/poll',{method:'POST',body:JSON.stringify({poll_id:githubPollId})});
+    if(result.pending){githubPollTimer=setTimeout(poll,Math.max(2,result.retry_after||start.interval)*1000);return}
+    if(result.authenticated&&result.session_id){
+     sessionStorage.setItem(GITHUB_SESSION_KEY,result.session_id);githubSession=result.session_id;githubPollId='';
+     $('#github-device-dialog').classList.add('hidden');setGithubUser(result.user);await loadGithubRepositories();showToast('GitHub connected successfully');return;
+    }
+    throw new Error('GitHub authorization could not be completed.');
+   }catch(error){githubPollId='';$('#github-device-status').textContent=error.message;showToast(error.message)}
+  };
+  githubPollTimer=setTimeout(poll,Math.max(2,start.interval)*1000);
+ }catch(error){showToast(error.message)}
+}
+$('#github-login').addEventListener('click',beginGithubDeviceFlow);
+$('#github-device-copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('#github-device-code').textContent);$('#github-device-status').textContent='Code copied. Enter it on GitHub.'}catch{$('#github-device-status').textContent='Select and copy the code above.'}});
+$('#github-device-cancel').addEventListener('click',()=>{if(githubPollTimer)clearTimeout(githubPollTimer);githubPollTimer=null;githubPollId='';$('#github-device-dialog').classList.add('hidden')});
 $('#github-account-btn').addEventListener('click',()=>{$('#github-dashboard').scrollIntoView({behavior:'smooth',block:'center'})});
 $('#github-refresh').addEventListener('click',loadGithubRepositories);
 $('#github-logout').addEventListener('click',async()=>{try{await githubRequest('/api/auth/logout',{method:'POST'})}catch{}sessionStorage.removeItem(GITHUB_SESSION_KEY);githubSession='';setGithubUser(null);showToast('Signed out of GitHub')});
