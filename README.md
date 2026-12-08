@@ -33,23 +33,24 @@ Build with `npm run build`.
 
 An `.etx` file is UTF-8 JSON with `format: "eternyx-world"`, `version: 1` and a `world` object. The bundled directory is `public/worlds/index.json`.
 
-## GitHub creator accounts (first integration)
+## GitHub creator accounts
 
-ETERYNX includes a GitHub OAuth sign-in flow and a creator workspace in the Multiverse Hub. The first repository connector lists and connects **public repositories** and stores each user's connected-repository list in Cloudflare KV. OAuth requests only `read:user user:email`; it does not request broad repository write access.
+ETERYNX includes a GitHub creator workspace. Users authorize through **GitHub OAuth Device Flow**: ETERYNX displays a short code, the user approves it on GitHub, and the Worker completes the session. This flow does **not** use a GitHub Client Secret.
 
-### Cloudflare Worker configuration
+The first repository connector supports **public repositories** and stores connected-repository lists in Cloudflare KV. It requests only `read:user user:email`; it does not request broad repository write access.
 
-Create a KV namespace named for example `ETERYNX_WORLDS`, then bind it to the Worker as **WORLDS_KV**. Configure these Worker secrets/variables:
+### One-time GitHub setup
 
-- `GITHUB_CLIENT_ID` — OAuth App client ID.
-- `GITHUB_CLIENT_SECRET` — OAuth App client secret (secret, never put it in frontend code).
-- `FRONTEND_URL` — `https://reaccionador2jeje.github.io/ETERYNX`.
-- `FRONTEND_ORIGIN` — `https://reaccionador2jeje.github.io`.
+1. In GitHub Developer Settings, create an OAuth App named `ETERYNX Worlds`.
+2. Set the homepage URL to `https://reaccionador2jeje.github.io/ETERYNX/`.
+3. Enable **Enable Device Flow** in the OAuth App settings.
+4. Copy the OAuth App **Client ID**. It is a public identifier, not a secret.
+5. Add `GITHUB_CLIENT_ID` as a plain-text Worker variable once. Keep it in `worker/wrangler.jsonc` so future deployments preserve it.
+6. Keep the existing `WORLDS_KV` binding, `FRONTEND_URL` and `FRONTEND_ORIGIN` settings.
 
-In GitHub Developer Settings, create an OAuth App with callback URL:
-`https://eterynx.cristopheriguaran-7.workers.dev/api/auth/github/callback`.
+No callback URL or `GITHUB_CLIENT_SECRET` is required for Device Flow. Do not place access tokens in source code. The Worker stores GitHub access tokens in KV; the browser stores only an opaque session identifier. Sessions expire after seven days.
 
-The Worker health endpoint reports whether the OAuth variables and KV binding are present. Sessions expire after seven days. The browser stores only an opaque session identifier in session storage; GitHub access tokens remain in KV.
+The health endpoint reports whether the public Client ID and KV session store are configured.
 
 **Private repositories are not enabled in this first connector.** They will be added using a dedicated ETERYNX GitHub App with repository-level installation permissions, rather than requesting broad account-wide `repo` access.
 
