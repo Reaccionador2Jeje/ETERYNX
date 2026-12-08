@@ -127,7 +127,7 @@ async function handleApi(request, url, env) {
     const session = await currentSession(request, env);
     if (!session) return error("UNAUTHORIZED", "Sign in with GitHub first.", 401, request, env);
     try {
-      const repos = await githubApi("/user/repos?visibility=public&sort=updated&per_page=100", session.accessToken);
+      const repos = await githubApi(`/users/${encodeURIComponent(session.user.login)}/repos?type=public&sort=updated&per_page=100`, session.accessToken);
       return json({ ok: true, repositories: repos.map((repo) => ({
         id: repo.id, full_name: repo.full_name, name: repo.name, description: repo.description,
         private: repo.private, html_url: repo.html_url, default_branch: repo.default_branch,
