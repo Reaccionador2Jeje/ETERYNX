@@ -6,5 +6,15 @@
   "workers_dev": true,
   "observability": {
     "enabled": true
+  },
+  "kv_namespaces": [
+    {
+      "binding": "WORLDS_KV",
+      "id": "f85212cbd9ba454098b0099e8f3b502d"
+    }
+  ],
+  "vars": {
+    "FRONTEND_URL": "https://reaccionador2jeje.github.io/ETERYNX",
+    "FRONTEND_ORIGIN": "https://reaccionador2jeje.github.io"
   }
 }
