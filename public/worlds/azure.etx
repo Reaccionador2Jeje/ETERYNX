@@ -23,6 +23,19 @@
       "#4e9dc1",
       "#d1e6b8",
       "#7aadd7"
+    ],
+    "portals": [
+      {
+        "id": "gate-genesis",
+        "label": "GENESIS",
+        "target": "genesis",
+        "position": [
+          0,
+          2.5,
+          -12
+        ],
+        "color": "#70e6f2"
+      }
     ]
   }
 }
