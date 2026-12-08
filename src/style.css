@@ -25,3 +25,5 @@
 .hub-bottom{max-width:1180px;margin:50px auto 0;padding-top:18px;border-top:1px solid #ffffff18;display:flex;justify-content:space-between;color:#657a94;font-size:8px;letter-spacing:.15em}
 .intro-panel{pointer-events:auto}
 @media(max-width:700px){.hub{padding:25px 18px}.hub-heading{display:block;margin-bottom:35px}.hub-heading h1{font-size:52px}.create-btn{margin-top:14px}.section-heading{align-items:start}.section-tag{display:none}.world-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.world-art{height:105px}.world-card-info{padding:12px}.world-card-info strong{font-size:15px}.world-card-info p{font-size:10px}.hub-bottom span:last-child{display:none}.top-actions .icon-btn{padding:8px 7px;font-size:9px}}
+
+.portal-hint{position:absolute;z-index:4;left:50%;bottom:76px;transform:translateX(-50%);padding:12px 18px;border:1px solid #8ce8e399;border-radius:9px;background:#07131be8;color:#dffffb;font:800 10px ui-monospace,monospace;letter-spacing:.14em;box-shadow:0 0 28px #62e8df33;pointer-events:none;white-space:nowrap}.portal-hint[hidden]{display:none}@media(max-width:700px){.portal-hint{bottom:168px}}
