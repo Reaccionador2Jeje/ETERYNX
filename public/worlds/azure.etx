@@ -1,0 +1,28 @@
+{
+  "format": "eternyx-world",
+  "version": 1,
+  "world": {
+    "name": "Azure Isles",
+    "title": "Azure Isles",
+    "description": "A tranquil blue world surrounded by strange floating forms.",
+    "seed": 8832,
+    "spawn": [
+      0,
+      1.7,
+      12
+    ],
+    "environment": {
+      "sky": "#75b9d4",
+      "fog": "#75b9d4",
+      "fogDensity": 0.01,
+      "ground": "#397e91",
+      "terrain": "#4b9ba8"
+    },
+    "palette": [
+      "#b5eced",
+      "#4e9dc1",
+      "#d1e6b8",
+      "#7aadd7"
+    ]
+  }
+}
