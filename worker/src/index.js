@@ -142,6 +142,28 @@ async function handleApi(request, url, env) {
     if (!session) return error("UNAUTHORIZED", "Sign in with GitHub first.", 401, request, env);
     return json({ ok: true, repositories: session.connections || [] }, 200, request, env);
   }
+  const connectedWorld = path.match(/^\/api\/github\/connections\/([A-Za-z0-9_.-]+)\/([A-Za-z0-9_.-]+)\/world$/);
+  if (connectedWorld && request.method === "GET") {
+    const session = await currentSession(request, env);
+    if (!session) return error("UNAUTHORIZED", "Sign in with GitHub first.", 401, request, env);
+    const fullName = `${connectedWorld[1]}/${connectedWorld[2]}`;
+    const connection = (session.connections || []).find((item) => item.full_name.toLowerCase() === fullName.toLowerCase());
+    if (!connection) return error("REPOSITORY_NOT_CONNECTED", "Connect this repository first.", 404, request, env);
+    if (!connection.world_path) return error("WORLD_FILE_NOT_FOUND", "This repository does not contain world.etx, worlds/world.etx or public/world.etx.", 404, request, env);
+    try {
+      const file = await githubApi(`/repos/${fullName}/contents/${encodeURIComponent(connection.world_path)}?ref=${encodeURIComponent(connection.default_branch)}`, session.accessToken);
+      if (file.type !== "file" || !file.content) return error("WORLD_FILE_UNAVAILABLE", "The .etx file could not be read.", 502, request, env);
+      const binary = atob(file.content.replace(/\\s/g, ""));
+      const bytes = Uint8Array.from(binary, (char) => char.charCodeAt(0));
+      const world = JSON.parse(new TextDecoder().decode(bytes));
+      if (world?.format !== "eternyx-world" || world?.version !== 1 || typeof world?.world?.name !== "string") {
+        return error("INVALID_WORLD_DATA", "The repository file is not a valid ETERYNX .etx world.", 422, request, env);
+      }
+      return json({ ok: true, repository: fullName, path: connection.world_path, world }, 200, request, env);
+    } catch {
+      return error("WORLD_IMPORT_FAILED", "Could not import the .etx file from GitHub.", 502, request, env);
+    }
+  }
   if (path === "/api/github/connections" && request.method === "POST") {
     const session = await currentSession(request, env);
     if (!session) return error("UNAUTHORIZED", "Sign in with GitHub first.", 401, request, env);
