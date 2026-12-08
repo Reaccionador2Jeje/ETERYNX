@@ -11,6 +11,7 @@ ETERYNX now opens in a Multiverse Hub instead of dropping visitors into a single
 - **Personal library:** imported and created worlds are saved in this browser using local storage.
 - **ETX portability:** import and export individual `.etx` world files.
 - **3D runtime:** explore worlds in first person on desktop and mobile browsers.
+- **Multiverse portals:** each bundled world has a working portal to the next world; approach the portal and press `E` to travel.
 - **OpenCode support:** project instructions, specialist agents and development commands are included.
 
 ## Run locally
@@ -24,7 +25,7 @@ Build with `npm run build`.
 
 ## Controls
 
-- Desktop: WASD / arrow keys; click the world to capture the mouse; Shift to move faster; Esc releases pointer lock.
+- Desktop: WASD / arrow keys; click the world to capture the mouse; Shift to move faster; approach a glowing portal and press `E` to travel; Esc releases pointer lock.
 - Mobile: on-screen joystick to move and drag the scene to look around.
 - Use **Worlds** to return to the hub, **Create World** to make a world, and Import / Export to exchange `.etx` files.
 
