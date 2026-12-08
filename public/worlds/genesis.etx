@@ -7,7 +7,11 @@
     "title": "A world<br/><em>without limits.</em>",
     "description": "An untouched fragment of a new reality. Walk forward and discover what exists beyond the horizon.",
     "seed": 20261207,
-    "spawn": [0, 1.7, 8],
+    "spawn": [
+      0,
+      1.7,
+      8
+    ],
     "environment": {
       "sky": "#9ac6d1",
       "fog": "#9ac6d1",
@@ -15,6 +19,24 @@
       "ground": "#536b61",
       "terrain": "#718c79"
     },
-    "palette": ["#b8d8c8", "#d5b98c", "#7796a5", "#e2e7d8"]
+    "palette": [
+      "#b8d8c8",
+      "#d5b98c",
+      "#7796a5",
+      "#e2e7d8"
+    ],
+    "portals": [
+      {
+        "id": "gate-neon",
+        "label": "NEON CITY",
+        "target": "neon-city",
+        "position": [
+          0,
+          2.5,
+          -12
+        ],
+        "color": "#8ce8e3"
+      }
+    ]
   }
 }
