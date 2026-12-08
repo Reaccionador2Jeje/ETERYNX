@@ -1,17 +1,17 @@
 # ETERYNX
 
-**A programmable multiverse.** Create, explore, save and share independent 3D worlds.
+**A programmable multiverse platform.** Discover, create, import, export and explore independent 3D worlds.
 
-ETERYNX is an experimental, cross-platform world runtime. The first milestone is a browser-first explorer that runs on desktop and Android browsers without a native installation.
+## Platform 0.2
 
-## ETERYNX 0.1.0
+ETERYNX now opens in a Multiverse Hub instead of dropping visitors into a single demo world.
 
-- Real-time 3D scene rendered with Three.js and WebGL.
-- Procedural Genesis world with terrain, structures, lighting and atmosphere.
-- First-person exploration with keyboard, touch joystick and look controls.
-- Versioned `.etx` world files.
-- Import and export worlds locally; no account or server required.
-- Responsive interface for desktop and mobile.
+- **World directory:** browse multiple bundled worlds from a central hub.
+- **World Creator:** create a new procedural world and keep it in your local library.
+- **Personal library:** imported and created worlds are saved in this browser using local storage.
+- **ETX portability:** import and export individual `.etx` world files.
+- **3D runtime:** explore worlds in first person on desktop and mobile browsers.
+- **OpenCode support:** project instructions, specialist agents and development commands are included.
 
 ## Run locally
 
@@ -20,27 +20,21 @@ npm install
 npm run dev
 ```
 
-For a production build: `npm run build`.
+Build with `npm run build`.
 
 ## Controls
 
-- Desktop: WASD to move, click the world to capture the mouse, Shift to move faster, Esc to release.
-- Mobile: use the on-screen joystick to move and drag the view area to look around.
-- Use the toolbar to import or export `.etx` worlds.
+- Desktop: WASD / arrow keys; click the world to capture the mouse; Shift to move faster; Esc releases pointer lock.
+- Mobile: on-screen joystick to move and drag the scene to look around.
+- Use **Worlds** to return to the hub, **Create World** to make a world, and Import / Export to exchange `.etx` files.
 
 ## World format
 
-An `.etx` file is UTF-8 JSON with `format: "eternyx-world"` and a versioned `world` object. See `public/worlds/genesis.etx`.
+An `.etx` file is UTF-8 JSON with `format: "eternyx-world"`, `version: 1` and a `world` object. The bundled directory is `public/worlds/index.json`.
 
-## Architecture
+## Current boundaries
 
-- `src/engine`: world loading, scene construction and player controller.
-- `src/ui`: interface and input handling.
-- `public/worlds`: bundled sample worlds.
-
-## Development status
-
-ETERYNX 0.1.0 is a local-first prototype. Multiplayer synchronization, accounts, hosted persistence, VR and native Android/desktop packages are future milestones, not claimed features.
+The hub, bundled directory, local personal library, procedural world creation and local file exchange work in the browser. Cloud accounts, cross-device cloud saves, user-published public worlds, live multiplayer, moderation, VR and native apps are not implemented yet.
 
 ## License
 
@@ -48,19 +42,9 @@ MIT
 
 ## OpenCode development assistant
 
-This repository includes project-level OpenCode configuration:
+- `AGENTS.md` contains project engineering instructions.
+- `opencode.jsonc` configures the project.
+- `.opencode/agents/` contains the reviewer and architect agents.
+- `.opencode/commands/` contains `/eternyx-audit` and `/eternyx-feature`.
 
-- `AGENTS.md`: shared engineering rules and architecture context.
-- `opencode.jsonc`: project configuration using the official OpenCode schema.
-- `.opencode/agents/eternyx-reviewer.md`: read-only code and security reviewer.
-- `.opencode/agents/eternyx-architect.md`: architecture specialist.
-- `.opencode/commands/eternyx-audit.md`: `/eternyx-audit` review command.
-- `.opencode/commands/eternyx-feature.md`: `/eternyx-feature` implementation command.
-
-Open the repository folder with OpenCode and choose a model/provider in your own OpenCode setup. No provider, API key, or paid model is hard-coded in this repository.
-
-Useful commands inside OpenCode:
-
-- `/eternyx-audit` — inspect the project without changing files.
-- `/eternyx-feature add a world selection screen` — implement a requested feature.
-
+Open the repository folder in OpenCode and configure a model/provider in your own OpenCode setup.
