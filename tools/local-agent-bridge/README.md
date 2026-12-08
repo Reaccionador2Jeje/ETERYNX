@@ -1,6 +1,6 @@
 # ETERYNX Local Agent Bridge
 
-The bridge connects the hosted ETERYNX AI Studio to supported coding-agent CLIs running on your own computer. It does not run on GitHub Pages or Cloudflare.
+The bridge is an OPTIONAL advanced feature for connecting hosted ETERYNX AI Studio to supported coding-agent CLIs running on your own computer. Regular ETERYNX users do not need to install it, start it, or enter a token. The normal assistant handoff opens the provider website and uses the user's own provider account. The bridge does not run on GitHub Pages or Cloudflare.
 
 ## Requirements
 
