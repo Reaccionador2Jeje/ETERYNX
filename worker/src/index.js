@@ -1,110 +1,190 @@
-const API_VERSION = "1.0.0";
+const API_VERSION = "1.1.0";
 const WORLD_IDS = ["genesis", "neon-city", "red-frontier", "azure"];
 const WORLD_INDEX_URL = "https://raw.githubusercontent.com/Reaccionador2Jeje/ETERYNX/main/public/worlds/index.json";
 const WORLD_BASE_URL = "https://raw.githubusercontent.com/Reaccionador2Jeje/ETERYNX/main/public/worlds/";
-
+const DEFAULT_FRONTEND = "https://reaccionador2jeje.github.io/ETERYNX/";
 const CORS_HEADERS = {
-  "access-control-allow-origin": "*",
-  "access-control-allow-methods": "GET, OPTIONS",
-  "access-control-allow-headers": "content-type",
+  "access-control-allow-origin": DEFAULT_FRONTEND.replace(/\/$/, ""),
+  "access-control-allow-methods": "GET, POST, OPTIONS",
+  "access-control-allow-headers": "content-type, authorization",
   "access-control-max-age": "86400",
+  "vary": "Origin",
 };
 
-function json(data, status = 200, extraHeaders = {}) {
+function headersFor(request, env, extra = {}) {
+  const origin = request.headers.get("origin");
+  const allowed = env.FRONTEND_ORIGIN || DEFAULT_FRONTEND.replace(/\/$/, "");
+  return {
+    ...CORS_HEADERS,
+    "access-control-allow-origin": origin === allowed ? allowed : CORS_HEADERS["access-control-allow-origin"],
+    ...extra,
+  };
+}
+function json(data, status = 200, request, env, extra = {}) {
   return new Response(JSON.stringify(data, null, 2), {
     status,
     headers: {
       "content-type": "application/json; charset=utf-8",
-      "cache-control": status === 200 ? "public, max-age=60, s-maxage=300" : "no-store",
+      "cache-control": "no-store",
       "x-eterynx-api-version": API_VERSION,
-      ...CORS_HEADERS,
-      ...extraHeaders,
+      ...headersFor(request, env, extra),
     },
   });
 }
-
-function error(code, message, status) {
-  return json({ ok: false, error: { code, message } }, status, { "cache-control": "no-store" });
+function error(code, message, status, request, env) {
+  return json({ ok: false, error: { code, message } }, status, request, env);
 }
-
-async function fetchJson(url) {
+function randomId(bytes = 32) {
+  const data = new Uint8Array(bytes);
+  crypto.getRandomValues(data);
+  return [...data].map((v) => v.toString(16).padStart(2, "0")).join("");
+}
+function kv(env) { return env.WORLDS_KV || null; }
+async function fetchJson(url, headers = {}) {
   const response = await fetch(url, {
-    headers: { "accept": "application/json", "user-agent": "ETERYNX-World-API/1.0" },
-    cf: { cacheTtl: 300, cacheEverything: true },
+    headers: { accept: "application/vnd.github+json", "user-agent": "ETERYNX-World-API/1.1", ...headers },
+    cf: { cacheTtl: 120, cacheEverything: true },
   });
   if (!response.ok) throw new Error(`Upstream returned ${response.status}`);
   return response.json();
 }
-
-async function handleApi(request, url) {
-  if (request.method === "OPTIONS") {
-    return new Response(null, { status: 204, headers: CORS_HEADERS });
-  }
-  if (request.method !== "GET") {
-    return error("METHOD_NOT_ALLOWED", "Only GET requests are supported by this API.", 405);
-  }
-
+async function currentSession(request, env) {
+  const store = kv(env);
+  const id = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
+  if (!store || !/^[a-f0-9]{64}$/.test(id)) return null;
+  const session = await store.get(`session:${id}`, "json");
+  if (!session || !session.accessToken || !session.user) return null;
+  return { id, ...session };
+}
+async function githubApi(path, token) {
+  return fetchJson(`https://api.github.com${path}`, { authorization: `Bearer ${token}` });
+}
+async function handleApi(request, url, env) {
+  if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: headersFor(request, env) });
   const path = url.pathname.replace(/\/+$/, "") || "/";
-  if (path === "/api" || path === "/api/") {
-    return json({
-      name: "ETERYNX World API",
-      version: API_VERSION,
-      status: "online",
-      endpoints: ["/api/health", "/api/worlds", "/api/worlds/:id"],
-      documentation: "https://github.com/Reaccionador2Jeje/ETERYNX",
+  if (path === "/api" && request.method === "GET") {
+    return json({ name: "ETERYNX World API", version: API_VERSION, status: "online", endpoints: ["/api/health", "/api/worlds", "/api/auth/github/start", "/api/auth/me", "/api/github/repos", "/api/github/connections"] }, 200, request, env);
+  }
+  if (path === "/api/health" && request.method === "GET") {
+    return json({ ok: true, service: "eterynx-api", status: "healthy", version: API_VERSION, timestamp: new Date().toISOString(), githubOAuthConfigured: Boolean(env.GITHUB_CLIENT_ID), sessionStoreConfigured: Boolean(kv(env)) }, 200, request, env);
+  }
+  if (path === "/api/auth/github/start" && request.method === "GET") {
+    if (!env.GITHUB_CLIENT_ID || !kv(env)) return error("AUTH_NOT_CONFIGURED", "GitHub OAuth and WORLDS_KV must be configured in the Worker.", 503, request, env);
+    const state = randomId(24);
+    await kv(env).put(`oauth-state:${state}`, "1", { expirationTtl: 600 });
+    const callback = `https://${url.host}/api/auth/github/callback`;
+    const authorize = new URL("https://github.com/login/oauth/authorize");
+    authorize.searchParams.set("client_id", env.GITHUB_CLIENT_ID);
+    authorize.searchParams.set("redirect_uri", callback);
+    authorize.searchParams.set("scope", "read:user user:email");
+    authorize.searchParams.set("state", state);
+    return Response.redirect(authorize.toString(), 302);
+  }
+  if (path === "/api/auth/github/callback" && request.method === "GET") {
+    const state = url.searchParams.get("state") || "";
+    const code = url.searchParams.get("code") || "";
+    if (!env.GITHUB_CLIENT_ID || !env.GITHUB_CLIENT_SECRET || !kv(env)) return error("AUTH_NOT_CONFIGURED", "GitHub OAuth and WORLDS_KV must be configured.", 503, request, env);
+    const validState = await kv(env).get(`oauth-state:${state}`);
+    await kv(env).delete(`oauth-state:${state}`);
+    if (!validState || !code) return error("OAUTH_STATE_INVALID", "GitHub authorization expired. Please try again.", 400, request, env);
+    const tokenResponse = await fetch("https://github.com/login/oauth/access_token", {
+      method: "POST",
+      headers: { accept: "application/json", "content-type": "application/json" },
+      body: JSON.stringify({ client_id: env.GITHUB_CLIENT_ID, client_secret: env.GITHUB_CLIENT_SECRET, code }),
     });
+    const tokenData = await tokenResponse.json();
+    if (!tokenResponse.ok || !tokenData.access_token) return error("OAUTH_EXCHANGE_FAILED", "GitHub could not complete sign-in.", 502, request, env);
+    const user = await githubApi("/user", tokenData.access_token);
+    const sessionId = randomId();
+    await kv(env).put(`session:${sessionId}`, JSON.stringify({
+      accessToken: tokenData.access_token,
+      user: { id: user.id, login: user.login, name: user.name || user.login, avatar_url: user.avatar_url, html_url: user.html_url },
+      createdAt: new Date().toISOString(),
+      connections: [],
+    }), { expirationTtl: 60 * 60 * 24 * 7 });
+    const frontend = env.FRONTEND_URL || DEFAULT_FRONTEND;
+    return Response.redirect(`${frontend.replace(/\/$/, "")}/#github_session=${sessionId}`, 302);
   }
-
-  if (path === "/api/health") {
-    return json({
-      ok: true,
-      service: "eterynx-api",
-      status: "healthy",
-      version: API_VERSION,
-      timestamp: new Date().toISOString(),
-    }, 200, { "cache-control": "no-store" });
+  if (path === "/api/auth/me" && request.method === "GET") {
+    const session = await currentSession(request, env);
+    return session ? json({ ok: true, user: session.user }, 200, request, env) : error("UNAUTHORIZED", "Sign in with GitHub to continue.", 401, request, env);
   }
-
-  if (path === "/api/worlds") {
+  if (path === "/api/auth/logout" && request.method === "POST") {
+    const session = await currentSession(request, env);
+    if (session) await kv(env).delete(`session:${session.id}`);
+    return json({ ok: true }, 200, request, env);
+  }
+  if (path === "/api/github/repos" && request.method === "GET") {
+    const session = await currentSession(request, env);
+    if (!session) return error("UNAUTHORIZED", "Sign in with GitHub first.", 401, request, env);
+    try {
+      const repos = await githubApi("/user/repos?visibility=public&sort=updated&per_page=100", session.accessToken);
+      return json({ ok: true, repositories: repos.map((repo) => ({
+        id: repo.id, full_name: repo.full_name, name: repo.name, description: repo.description,
+        private: repo.private, html_url: repo.html_url, default_branch: repo.default_branch,
+        updated_at: repo.updated_at,
+      })) }, 200, request, env);
+    } catch {
+      return error("GITHUB_REPOSITORIES_FAILED", "Could not load public GitHub repositories.", 502, request, env);
+    }
+  }
+  if (path === "/api/github/connections" && request.method === "GET") {
+    const session = await currentSession(request, env);
+    if (!session) return error("UNAUTHORIZED", "Sign in with GitHub first.", 401, request, env);
+    return json({ ok: true, repositories: session.connections || [] }, 200, request, env);
+  }
+  if (path === "/api/github/connections" && request.method === "POST") {
+    const session = await currentSession(request, env);
+    if (!session) return error("UNAUTHORIZED", "Sign in with GitHub first.", 401, request, env);
+    let body;
+    try { body = await request.json(); } catch { return error("INVALID_JSON", "Send a JSON request body.", 400, request, env); }
+    const fullName = String(body.full_name || "").trim();
+    if (!/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(fullName)) return error("INVALID_REPOSITORY", "Use the owner/repository format.", 400, request, env);
+    try {
+      const repo = await githubApi(`/repos/${fullName}`, session.accessToken);
+      if (repo.private) return error("PRIVATE_REPOSITORY_REQUIRES_APP", "Private repositories will be enabled through the ETERYNX GitHub App. This first connector supports public repositories.", 403, request, env);
+      const worldFiles = ["world.etx", "worlds/world.etx", "public/world.etx"];
+      let worldPath = null;
+      for (const path of worldFiles) {
+        try {
+          const file = await githubApi(`/repos/${fullName}/contents/${path}?ref=${encodeURIComponent(repo.default_branch)}`, session.accessToken);
+          if (file.type === "file" && file.download_url) { worldPath = path; break; }
+        } catch {}
+      }
+      const connection = {
+        full_name: repo.full_name, html_url: repo.html_url, default_branch: repo.default_branch,
+        description: repo.description || "", world_path: worldPath, connected_at: new Date().toISOString(),
+      };
+      const connections = session.connections || [];
+      const next = [...connections.filter((item) => item.full_name.toLowerCase() !== repo.full_name.toLowerCase()), connection];
+      await kv(env).put(`session:${session.id}`, JSON.stringify({ accessToken: session.accessToken, user: session.user, createdAt: session.createdAt, connections: next }), { expirationTtl: 60 * 60 * 24 * 7 });
+      return json({ ok: true, repository: connection }, 201, request, env);
+    } catch {
+      return error("REPOSITORY_NOT_FOUND", "Repository not found or not accessible to this GitHub account.", 404, request, env);
+    }
+  }
+  if (path === "/api/worlds" && request.method === "GET") {
     try {
       const worlds = await fetchJson(WORLD_INDEX_URL);
-      return json({
-        ok: true,
-        count: worlds.length,
-        worlds: worlds.map(({ id, name, description, category, color }) => ({
-          id, name, description, category, color,
-          endpoint: `/api/worlds/${encodeURIComponent(id)}`,
-        })),
-      });
-    } catch {
-      return error("WORLD_CATALOG_UNAVAILABLE", "The world catalog could not be loaded. Please try again later.", 503);
-    }
+      return json({ ok: true, count: worlds.length, worlds: worlds.map(({ id, name, description, category, color }) => ({ id, name, description, category, color, endpoint: `/api/worlds/${encodeURIComponent(id)}` })) }, 200, request, env);
+    } catch { return error("WORLD_CATALOG_UNAVAILABLE", "The world catalog could not be loaded.", 503, request, env); }
   }
-
   const match = path.match(/^\/api\/worlds\/([a-z0-9-]+)$/);
-  if (match) {
+  if (match && request.method === "GET") {
     const id = match[1];
-    if (!WORLD_IDS.includes(id)) return error("WORLD_NOT_FOUND", "No world exists with that identifier.", 404);
+    if (!WORLD_IDS.includes(id)) return error("WORLD_NOT_FOUND", "No world exists with that identifier.", 404, request, env);
     try {
       const world = await fetchJson(`${WORLD_BASE_URL}${id}.etx`);
-      if (world?.format !== "eternyx-world" || world?.version !== 1 || world?.world?.name == null) {
-        return error("INVALID_WORLD_DATA", "The requested world has an invalid data format.", 502);
-      }
-      return json({ ok: true, id, world });
-    } catch {
-      return error("WORLD_UNAVAILABLE", "The requested world could not be loaded.", 503);
-    }
+      if (world?.format !== "eternyx-world" || world?.version !== 1 || world?.world?.name == null) return error("INVALID_WORLD_DATA", "The requested world has an invalid data format.", 502, request, env);
+      return json({ ok: true, id, world }, 200, request, env);
+    } catch { return error("WORLD_UNAVAILABLE", "The requested world could not be loaded.", 503, request, env); }
   }
-
-  return error("NOT_FOUND", "This API route does not exist.", 404);
+  return error("NOT_FOUND", "This API route does not exist.", 404, request, env);
 }
-
 export default {
-  async fetch(request) {
+  async fetch(request, env) {
     const url = new URL(request.url);
-    if (!url.pathname.startsWith("/api/") && url.pathname !== "/api") {
-      return error("NOT_FOUND", "Use the /api endpoints.", 404);
-    }
-    return handleApi(request, url);
+    if (!url.pathname.startsWith("/api/") && url.pathname !== "/api") return error("NOT_FOUND", "Use the /api endpoints.", 404, request, env);
+    return handleApi(request, url, env);
   },
 };
