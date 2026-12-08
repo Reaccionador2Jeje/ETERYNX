@@ -5,8 +5,9 @@ const $ = (s) => document.querySelector(s);
 const viewport=$('#viewport'), toast=$('#toast'), fileInput=$('#file-input'), worldName=$('#world-name');
 const entityCount=$('#entity-count'), coordinates=$('#coordinates'), engineStatus=$('#engine-status');
 const introPanel=$('.intro-panel'), mobileControls=$('#mobile-controls'), hub=$('#hub'), grid=$('#world-grid');
-let worldData=null, entities=[], entered=false, yaw=0, pitch=0, moveForward=0, moveSide=0, pointerLocked=false, touchLook=null;
+let worldData=null, entities=[], portalMeshes=[], activePortal=null, entered=false, yaw=0, pitch=0, moveForward=0, moveSide=0, pointerLocked=false, touchLook=null;
 const keys=new Set(), customWorlds=loadCustomWorlds(), catalog=[];
+const portalHint=document.createElement('div');portalHint.className='portal-hint';portalHint.textContent='E · ENTER PORTAL';portalHint.hidden=true;viewport.append(portalHint);
 const scene=new THREE.Scene(); scene.background=new THREE.Color('#101c2d');
 scene.fog=new THREE.FogExp2('#101c2d',.012);
 const camera=new THREE.PerspectiveCamera(72,1,.1,700); camera.position.set(0,1.7,8);
@@ -21,7 +22,7 @@ function saveCustomWorlds(){localStorage.setItem('eternyx:worlds',JSON.stringify
 function material(color){return new THREE.MeshStandardMaterial({color,roughness:.88})}
 function addMesh(geometry,mat,pos,cast=true){const m=new THREE.Mesh(geometry,mat);m.position.set(...pos);m.castShadow=cast;m.receiveShadow=true;worldGroup.add(m);entities.push(m);return m}
 function seeded(seed){let v=seed>>>0;return()=>{v=(v*1664525+1013904223)>>>0;return v/4294967296}}
-function clearWorld(){for(const child of [...worldGroup.children]){child.geometry?.dispose();if(Array.isArray(child.material))child.material.forEach(m=>m.dispose());else child.material?.dispose()}worldGroup.clear();entities=[]}
+function clearWorld(){for(const child of [...worldGroup.children]){child.geometry?.dispose();if(Array.isArray(child.material))child.material.forEach(m=>m.dispose());else child.material?.dispose()}worldGroup.clear();entities=[];portalMeshes=[];activePortal=null;portalHint.hidden=true}
 function validWorld(data){if(!data||data.format!=='eternyx-world'||data.version!==1||!data.world||typeof data.world.name!=='string')throw new Error('Invalid .etx world file');return data}
 function buildWorld(data){
  validWorld(data);clearWorld();worldData=data;const w=data.world;
@@ -33,7 +34,8 @@ function buildWorld(data){
  const structures=w.structures||[];
  if(structures.length){for(const item of structures){const size=item.size||[2,2,2];addMesh(new THREE.BoxGeometry(...size),material(item.color||palette[Math.floor(rand()*palette.length)]),item.position||[0,1,0]).rotation.y=item.rotation||0}}
  else for(let i=0;i<35;i++){const a=rand()*Math.PI*2,d=13+rand()*75,h=3+rand()*17,s=2.5+rand()*5;const b=addMesh(new THREE.BoxGeometry(s,h,s),material(palette[Math.floor(rand()*palette.length)]),[Math.cos(a)*d,h/2,Math.sin(a)*d]);b.rotation.y=rand()*.4}
- entityCount.textContent=String(entities.length);camera.position.set(...(w.spawn||[0,1.7,8]));yaw=0;pitch=0;updateCamera();entered=false;
+ for(const portal of (w.portals||[])){const pos=portal.position||[0,2.5,-8];const ring=new THREE.Mesh(new THREE.TorusGeometry(2.1,.16,12,48),new THREE.MeshStandardMaterial({color:portal.color||'#8ce8e3',emissive:portal.color||'#8ce8e3',emissiveIntensity:1.8,metalness:.25,roughness:.25}));ring.position.set(...pos);ring.castShadow=false;worldGroup.add(ring);const field=new THREE.Mesh(new THREE.CircleGeometry(1.94,48),new THREE.MeshBasicMaterial({color:portal.color||'#8ce8e3',transparent:true,opacity:.2,side:THREE.DoubleSide,depthWrite:false}));field.position.set(pos[0],pos[1],pos[2]-.035);worldGroup.add(field);portalMeshes.push({data:portal,ring,field})}
+ entityCount.textContent=String(entities.length+portalMeshes.length);camera.position.set(...(w.spawn||[0,1.7,8]));yaw=0;pitch=0;updateCamera();entered=false;
  introPanel.classList.remove('hidden');introPanel.style.opacity='1';introPanel.style.pointerEvents='auto';mobileControls.style.display='none';$('#export-btn').disabled=false;hub.classList.add('hidden');showToast('Loaded '+w.name);
 }
 function updateCamera(){camera.rotation.order='YXZ';camera.rotation.y=yaw;camera.rotation.x=pitch}
@@ -57,12 +59,13 @@ function createWorld(){
  const data={format:'eternyx-world',version:1,world:{name:name.trim().slice(0,48),title:name.trim().slice(0,60),description:'A world created with ETERYNX World Creator.',seed:Math.floor(Math.random()*999999),spawn:[0,1.7,8],environment:{sky:'#342e58',fog:'#342e58',ground:'#27233d',terrain:'#51456f'},palette:['#8b7bd1','#e7a6c8','#78c8d0','#e5d9b8'],structures:[]}};
  customWorlds.push(data);saveCustomWorlds();renderCatalog();buildWorld(data);showToast('Your world was created and saved on this device');
 }
+function activatePortal(){if(!activePortal)return;const destination=catalog.find(item=>item.id===activePortal.data.target);if(!destination){showToast('This portal destination is not available yet');return}openCatalogWorld(destination);showToast('Portal activated · '+destination.name)}
 function enterWorld(){entered=true;introPanel.classList.add('hidden');mobileControls.style.display=matchMedia('(hover:none)').matches?'flex':'none';if(matchMedia('(pointer:fine)').matches)renderer.domElement.requestPointerLock?.();showToast('You entered '+worldData.world.name)}
 $('#enter-btn').addEventListener('click',enterWorld);$('#hub-btn').addEventListener('click',openHub);$('#home-link').addEventListener('click',e=>{e.preventDefault();openHub()});$('#create-btn').addEventListener('click',createWorld);
 renderer.domElement.addEventListener('click',()=>{if(entered&&matchMedia('(pointer:fine)').matches&&!pointerLocked)renderer.domElement.requestPointerLock?.()});
 document.addEventListener('pointerlockchange',()=>pointerLocked=document.pointerLockElement===renderer.domElement);
 document.addEventListener('mousemove',e=>{if(!pointerLocked)return;yaw-=e.movementX*.0022;pitch=THREE.MathUtils.clamp(pitch-e.movementY*.0022,-1.48,1.48);updateCamera()});
-document.addEventListener('keydown',e=>{keys.add(e.code);if(['Space','ArrowUp','ArrowDown'].includes(e.code))e.preventDefault()});document.addEventListener('keyup',e=>keys.delete(e.code));
+document.addEventListener('keydown',e=>{keys.add(e.code);if(e.code==='KeyE'&&entered)activatePortal();if(['Space','ArrowUp','ArrowDown'].includes(e.code))e.preventDefault()});document.addEventListener('keyup',e=>keys.delete(e.code));
 const joystick=$('#joystick'),stick=$('#stick');let joystickPointer=null;
 joystick.addEventListener('pointerdown',e=>{joystickPointer=e.pointerId;joystick.setPointerCapture(e.pointerId);updateJoystick(e)});
 joystick.addEventListener('pointermove',e=>{if(joystickPointer===e.pointerId)updateJoystick(e)});
@@ -75,7 +78,7 @@ renderer.domElement.addEventListener('pointerup',()=>touchLook=null);renderer.do
 $('#import-btn').addEventListener('click',()=>fileInput.click());
 fileInput.addEventListener('change',async()=>{const f=fileInput.files?.[0];if(!f)return;try{const data=validWorld(JSON.parse(await f.text()));customWorlds.push(data);saveCustomWorlds();renderCatalog();buildWorld(data);showToast('Imported world added to your library')}catch(e){showToast(e.message||'Could not import world')}fileInput.value=''});
 $('#export-btn').addEventListener('click',()=>{if(!worldData)return;const blob=new Blob([JSON.stringify(worldData,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=(worldData.world.name.toLowerCase().replace(/[^a-z0-9]+/g,'-')||'world')+'.etx';a.click();URL.revokeObjectURL(url);showToast('World exported as .etx')});
-const clock=new THREE.Clock();function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);if(entered){const f=(keys.has('KeyW')||keys.has('ArrowUp')?1:0)-(keys.has('KeyS')||keys.has('ArrowDown')?1:0)+moveForward,s=(keys.has('KeyD')||keys.has('ArrowRight')?1:0)-(keys.has('KeyA')||keys.has('ArrowLeft')?1:0)+moveSide;const dir=new THREE.Vector3(s,0,-f).normalize().applyAxisAngle(new THREE.Vector3(0,1,0),yaw);camera.position.addScaledVector(dir,(keys.has('ShiftLeft')?13:6)*dt);camera.position.y=1.7;coordinates.textContent=`X ${camera.position.x.toFixed(1)} Y 1.7 Z ${camera.position.z.toFixed(1)}`}renderer.render(scene,camera)}
+const clock=new THREE.Clock();function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);if(entered){activePortal=null;for(const portal of portalMeshes){portal.ring.rotation.z+=dt*.35;portal.field.rotation.z-=dt*.12;const p=new THREE.Vector3(...(portal.data.position||[0,2.5,-8]));if(camera.position.distanceTo(p)<4.5)activePortal=portal}portalHint.hidden=!activePortal;if(activePortal)portalHint.textContent=`E · ENTER ${activePortal.data.label||'PORTAL'}`;const f=(keys.has('KeyW')||keys.has('ArrowUp')?1:0)-(keys.has('KeyS')||keys.has('ArrowDown')?1:0)+moveForward,s=(keys.has('KeyD')||keys.has('ArrowRight')?1:0)-(keys.has('KeyA')||keys.has('ArrowLeft')?1:0)+moveSide;const dir=new THREE.Vector3(s,0,-f).normalize().applyAxisAngle(new THREE.Vector3(0,1,0),yaw);camera.position.addScaledVector(dir,(keys.has('ShiftLeft')?13:6)*dt);camera.position.y=1.7;coordinates.textContent=`X ${camera.position.x.toFixed(1)} Y 1.7 Z ${camera.position.z.toFixed(1)}`}renderer.render(scene,camera)}
 function resize(){const w=viewport.clientWidth,h=viewport.clientHeight;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false)}
 new ResizeObserver(resize).observe(viewport);resize();
 fetch(`${import.meta.env.BASE_URL}worlds/index.json`).then(r=>{if(!r.ok)throw new Error('World directory unavailable');return r.json()}).then(items=>{catalog.push(...items);renderCatalog();openHub()}).catch(()=>{renderCatalog();openHub();showToast('Could not load online world directory')});
