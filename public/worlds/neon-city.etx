@@ -1,0 +1,28 @@
+{
+  "format": "eternyx-world",
+  "version": 1,
+  "world": {
+    "name": "Neon City",
+    "title": "Neon City",
+    "description": "A luminous megacity beneath a violet night sky.",
+    "seed": 7193,
+    "spawn": [
+      0,
+      1.7,
+      12
+    ],
+    "environment": {
+      "sky": "#17152e",
+      "fog": "#272044",
+      "fogDensity": 0.009,
+      "ground": "#171626",
+      "terrain": "#29223f"
+    },
+    "palette": [
+      "#a34ce0",
+      "#32d9d0",
+      "#e66ab8",
+      "#6b75d9"
+    ]
+  }
+}
