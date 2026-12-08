@@ -119,7 +119,7 @@ async function beginGithubDeviceFlow(){
 $('#github-login').addEventListener('click',beginGithubDeviceFlow);
 $('#github-device-copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('#github-device-code').textContent);$('#github-device-status').textContent='Code copied. Enter it on GitHub.'}catch{$('#github-device-status').textContent='Select and copy the code above.'}});
 $('#github-device-cancel').addEventListener('click',()=>{if(githubPollTimer)clearTimeout(githubPollTimer);githubPollTimer=null;githubPollId='';$('#github-device-dialog').classList.add('hidden')});
-$('#github-account-btn').addEventListener('click',()=>{$('#github-dashboard').scrollIntoView({behavior:'smooth',block:'center'})});
+$('#github-account-btn').addEventListener('click',beginGithubDeviceFlow);
 $('#github-refresh').addEventListener('click',loadGithubRepositories);
 $('#github-logout').addEventListener('click',async()=>{try{await githubRequest('/api/auth/logout',{method:'POST'})}catch{}sessionStorage.removeItem(GITHUB_SESSION_KEY);githubSession='';setGithubUser(null);showToast('Signed out of GitHub')});
 $('#github-connect-form').addEventListener('submit',async event=>{event.preventDefault();const raw=$('#github-repo-url').value.trim();const match=raw.match(/github\.com\/([A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+)/i)||raw.match(/^([A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+)$/);if(!match){showToast('Enter a valid GitHub repository URL');return}await connectGithubRepository(match[1].replace(/\.git$/,''));$('#github-repo-url').value=''});
