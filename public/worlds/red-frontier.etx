@@ -23,6 +23,19 @@
       "#e9b477",
       "#7b473c",
       "#e5c69a"
+    ],
+    "portals": [
+      {
+        "id": "gate-azure",
+        "label": "AZURE ISLES",
+        "target": "azure",
+        "position": [
+          0,
+          2.5,
+          -12
+        ],
+        "color": "#ffad75"
+      }
     ]
   }
 }
