@@ -57,7 +57,16 @@ async function currentSession(request, env) {
   return { id, ...session };
 }
 async function githubApi(path, token) {
-  return fetchJson(`https://api.github.com${path}`, { authorization: `Bearer ${token}` });
+  const response = await fetch(`https://api.github.com${path}`, {
+    headers: {
+      accept: "application/vnd.github+json",
+      authorization: `Bearer ${token}`,
+      "user-agent": "ETERYNX-World-API/1.1",
+      "x-github-api-version": "2022-11-28",
+    },
+  });
+  if (!response.ok) throw new Error(`GitHub API returned ${response.status}`);
+  return response.json();
 }
 async function handleApi(request, url, env) {
   if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: headersFor(request, env) });
