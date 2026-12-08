@@ -44,3 +44,18 @@
 .github-device-card code{display:block;text-align:center;padding:17px 12px;border:1px dashed #8ce8e388;border-radius:10px;background:#071321;color:#b4f4ef;font:800 30px ui-monospace,monospace;letter-spacing:.16em}
 .github-device-card a{text-align:center;text-decoration:none;display:block}
 .github-device-status{min-height:20px;color:#8ce8e3!important}
+
+/* In-editor AI Studio */
+#ai-studio-btn{border-color:#80e7df66;color:#b9f7f1}
+.ai-studio{position:fixed;z-index:30;top:78px;right:20px;width:min(440px,calc(100vw - 28px));max-height:calc(100dvh - 100px);overflow:auto;padding:22px;border:1px solid #8ce8e355;border-radius:15px;background:#0c1728f5;box-shadow:0 24px 90px #000b;backdrop-filter:blur(18px)}
+.ai-studio-head{display:flex;justify-content:space-between;gap:14px;align-items:start;margin-bottom:20px}
+.ai-studio-head h2{margin:7px 0;font-size:23px}.ai-studio-head p{margin:0;color:#9eb0c7;font-size:11px;line-height:1.6}
+.ai-close{border:1px solid #ffffff25;background:#15253a;color:#eaf7ff;border-radius:8px;width:34px;height:34px;font-size:22px}
+.ai-studio label{display:block;margin:15px 0 7px;color:#c8d9eb;font-size:10px;font-weight:800;letter-spacing:.08em}
+.ai-studio select,.ai-studio textarea{width:100%;border:1px solid #ffffff24;border-radius:8px;background:#071321;color:#eef7ff;padding:11px;font:inherit;font-size:12px}
+.ai-studio textarea{resize:vertical;min-height:110px;line-height:1.6}
+.ai-context{display:grid;gap:5px;margin-top:13px;padding:12px;border:1px solid #ffffff16;border-radius:8px;background:#101f32}
+.ai-context strong{font-size:10px;color:#b4f4ef}.ai-context span{font-size:10px;color:#9aacc2;line-height:1.5}
+.ai-studio-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.ai-disclaimer{margin:14px 0 0;color:#8295ae;font-size:10px;line-height:1.6}
+@media(max-width:700px){.ai-studio{top:65px;right:8px;width:calc(100vw - 16px);max-height:calc(100dvh - 76px)}.top-actions{gap:3px}.top-actions #ai-studio-btn{padding:8px 7px;font-size:9px}}
