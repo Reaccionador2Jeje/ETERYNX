@@ -8,12 +8,18 @@
 <header class="topbar">
 <a class="brand" href="#" id="home-link"><span class="brand-mark">E</span><span>ETERYNX</span></a>
 <div class="world-meta"><span class="live-dot"></span><span id="world-name">MULTIVERSE HUB</span><span class="version">PLATFORM 0.2</span></div>
-<div class="top-actions"><button id="hub-btn" class="icon-btn">Worlds</button><button id="import-btn" class="icon-btn">Import .etx</button><button id="export-btn" class="primary-btn" disabled>Export</button><input id="file-input" type="file" accept=".etx,application/json" hidden/></div>
+<div class="top-actions"><button id="github-account-btn" class="icon-btn">Sign in with GitHub</button><button id="hub-btn" class="icon-btn">Worlds</button><button id="import-btn" class="icon-btn">Import .etx</button><button id="export-btn" class="primary-btn" disabled>Export</button><input id="file-input" type="file" accept=".etx,application/json" hidden/></div>
 </header>
 <main>
 <div id="viewport" aria-label="3D world viewport"></div>
 <section id="hub" class="hub">
 <div class="hub-heading"><div><div class="eyebrow">YOUR GATEWAY TO THE MULTIVERSE</div><h1>One platform.<br/><em>Infinite worlds.</em></h1><p>Discover new realities, jump between universes or create one of your own.</p></div><button id="create-btn" class="create-btn">＋ CREATE WORLD</button></div>
+<section id="github-dashboard" class="github-dashboard">
+<div class="github-dashboard-head"><div><div class="eyebrow">CREATOR ACCOUNT</div><h2>GitHub workspace</h2><p id="github-status">Sign in to connect your GitHub repositories and manage your worlds.</p></div><div id="github-user" class="github-user hidden"></div></div>
+<div class="github-actions"><button id="github-login" class="github-action primary">Continue with GitHub</button><button id="github-refresh" class="github-action hidden">Refresh repositories</button><button id="github-logout" class="github-action hidden">Sign out</button></div>
+<div id="github-repo-browser" class="github-repo-browser hidden"><div class="repo-browser-title">Your public repositories</div><div id="github-repo-list" class="github-repo-list"></div><form id="github-connect-form" class="github-connect-form"><input id="github-repo-url" type="text" placeholder="https://github.com/owner/repository" autocomplete="url" required/><button type="submit">Connect repository</button></form><div id="github-connected-list" class="github-connected-list"></div></div>
+<div class="github-note">First release: public repositories. Private repositories will use a separately permissioned ETERYNX GitHub App.</div>
+</section>
 <div class="section-heading"><div><h2>Explore worlds</h2><span id="world-total">Loading worlds…</span></div><span class="section-tag">ETX UNIVERSE DIRECTORY</span></div>
 <div id="world-grid" class="world-grid"></div>
 <div class="hub-bottom"><span>YOUR WORLDS ARE YOURS</span><span>IMPORT · CREATE · EXPLORE · EXPORT</span></div>
