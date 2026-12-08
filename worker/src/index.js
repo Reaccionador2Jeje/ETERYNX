@@ -72,18 +72,18 @@ async function handleApi(request, url, env) {
   if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: headersFor(request, env) });
   const path = url.pathname.replace(/\/+$/, "") || "/";
   if (path === "/api" && request.method === "GET") {
-    return json({ name: "ETERYNX World API", version: API_VERSION, status: "online", endpoints: ["/api/health", "/api/worlds", "/api/auth/github/start", "/api/auth/me", "/api/github/repos", "/api/github/connections"] }, 200, request, env);
+    return json({ name: "ETERYNX World API", version: API_VERSION, status: "online", endpoints: ["/api/health", "/api/worlds", "/api/auth/github/device/start", "/api/auth/github/device/poll", "/api/auth/me", "/api/github/repos", "/api/github/connections"] }, 200, request, env);
   }
   if (path === "/api/health" && request.method === "GET") {
-    return json({ ok: true, service: "eterynx-api", status: "healthy", version: API_VERSION, timestamp: new Date().toISOString(), githubOAuthConfigured: Boolean(env.GITHUB_CLIENT_ID && env.GITHUB_CLIENT_SECRET), githubDeviceFlowConfigured: Boolean(env.GITHUB_CLIENT_ID), sessionStoreConfigured: Boolean(kv(env)) }, 200, request, env);
+    return json({ ok: true, service: "eterynx-api", status: "healthy", version: API_VERSION, timestamp: new Date().toISOString(), githubOAuthConfigured: Boolean(env.GITHUB_CLIENT_ID && env.GITHUB_CLIENT_SECRET), githubDeviceFlowConfigured: Boolean(env.GITHUB_CLIENT_ID && kv(env)), sessionStoreConfigured: Boolean(kv(env)) }, 200, request, env);
   }
   if (path === "/api/auth/github/device/start" && request.method === "POST") {
     if (!env.GITHUB_CLIENT_ID || !kv(env)) return error("DEVICE_AUTH_NOT_CONFIGURED", "Set the public GITHUB_CLIENT_ID Worker variable and WORLDS_KV binding.", 503, request, env);
     try {
       const response = await fetch("https://github.com/login/device/code", {
         method: "POST",
-        headers: { accept: "application/json", "content-type": "application/json" },
-        body: JSON.stringify({ client_id: env.GITHUB_CLIENT_ID, scope: "read:user user:email" }),
+        headers: { accept: "application/json", "content-type": "application/x-www-form-urlencoded" },
+        body: new URLSearchParams({ client_id: env.GITHUB_CLIENT_ID, scope: "read:user user:email" }),
       });
       const device = await response.json();
       if (!response.ok || !device.device_code || !device.user_code) return error("DEVICE_AUTH_START_FAILED", device.error_description || "GitHub could not start device authorization. Check that Enable Device Flow is active in the OAuth App.", 502, request, env);
@@ -122,8 +122,8 @@ async function handleApi(request, url, env) {
     try {
       const tokenResponse = await fetch("https://github.com/login/oauth/access_token", {
         method: "POST",
-        headers: { accept: "application/json", "content-type": "application/json" },
-        body: JSON.stringify({
+        headers: { accept: "application/json", "content-type": "application/x-www-form-urlencoded" },
+        body: new URLSearchParams({
           client_id: env.GITHUB_CLIENT_ID,
           device_code: flow.deviceCode,
           grant_type: "urn:ietf:params:oauth:grant-type:device_code",
