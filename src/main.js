@@ -130,6 +130,47 @@ $('#github-logout').addEventListener('click',async()=>{try{await githubRequest('
 $('#github-connect-form').addEventListener('submit',async event=>{event.preventDefault();const raw=$('#github-repo-url').value.trim();const match=raw.match(/github\.com\/([A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+)/i)||raw.match(/^([A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+)$/);if(!match){showToast('Enter a valid GitHub repository URL');return}await connectGithubRepository(match[1].replace(/\.git$/,''));$('#github-repo-url').value=''});
 function consumeGithubCallback(){const params=new URLSearchParams(location.hash.slice(1));const session=params.get('github_session');if(session&&/^[a-f0-9]{64}$/.test(session)){sessionStorage.setItem(GITHUB_SESSION_KEY,session);githubSession=session;history.replaceState(null,'',location.pathname+location.search);showToast('GitHub connected successfully')}}
 
+
+/* ETERYNX AI Studio: provider-aware task handoff */
+const AI_PROVIDERS={
+ opencode:{name:'OpenCode',url:'https://opencode.ai/'},
+ claude:{name:'Claude Code',url:'https://claude.ai/new'},
+ antigravity:{name:'Google Antigravity',url:'https://antigravity.google/'},
+ copilot:{name:'GitHub Copilot',url:'https://github.com/copilot'},
+ codex:{name:'ChatGPT Codex',url:'https://chatgpt.com/codex'}
+};
+function buildAiTask(){
+ const request=$('#ai-task').value.trim();
+ if(!request)throw new Error('Describe what you want to create first.');
+ const world=worldData?JSON.stringify(worldData,null,2):'No world is currently loaded. Start by proposing a valid ETERYNX .etx world document.';
+ const repoContext='Repository: https://github.com/Reaccionador2Jeje/ETERYNX\nStack: Vite + JavaScript ES modules + Three.js.\nRead AGENTS.md before changing files. Preserve .etx format version 1 and validate all imported data. Keep desktop and Android touch controls working. Do not add fake controls, placeholders, secrets, or claim unimplemented features.';
+ return [
+  'You are helping build a 3D world inside ETERYNX.',
+  repoContext,
+  'TASK FROM THE WORLD CREATOR:\n'+request,
+  'CURRENT WORLD CONTEXT (.etx JSON):\n'+world,
+  'IMPLEMENTATION REQUIREMENTS:',
+  '- Make concrete, complete changes in the connected ETERYNX repository when repository tools are available.',
+  '- For scene content, use the existing world schema and Three.js runtime; do not silently break older .etx files.',
+  '- If proposing a world edit, return a complete valid .etx JSON document, not fragments.',
+  '- Explain changed files and report checks actually executed. Ask before destructive actions or publishing.'
+ ].join('\n\n');
+}
+$('#ai-studio-btn').addEventListener('click',()=>$('#ai-studio').classList.toggle('hidden'));
+$('#ai-studio-close').addEventListener('click',()=>$('#ai-studio').classList.add('hidden'));
+$('#ai-provider').addEventListener('change',()=>{
+ const p=AI_PROVIDERS[$('#ai-provider').value];
+ $('#ai-open-provider').textContent='Open '+p.name+' ↗';
+});
+$('#ai-copy-prompt').addEventListener('click',async()=>{
+ try{await navigator.clipboard.writeText(buildAiTask());showToast('AI task and world context copied')}
+ catch(error){showToast('Clipboard unavailable. Check browser permissions.')}
+});
+$('#ai-open-provider').addEventListener('click',()=>{
+ const p=AI_PROVIDERS[$('#ai-provider').value];
+ window.open(p.url,'_blank','noopener,noreferrer');
+});
+
 async function loadWorldCatalog(){try{const response=await fetch(`${ETERYNX_API}/api/worlds`);if(!response.ok)throw new Error('World API unavailable');const payload=await response.json();if(!payload.ok||!Array.isArray(payload.worlds))throw new Error('Invalid world catalog response');catalog.push(...payload.worlds);showToast('Connected to ETERYNX World API')}catch(apiError){try{const response=await fetch(`${import.meta.env.BASE_URL}worlds/index.json`);if(!response.ok)throw new Error('World directory unavailable');catalog.push(...await response.json());showToast('Using offline catalog fallback')}catch{showToast('Could not load world catalog')}}renderCatalog();openHub()}
 consumeGithubCallback();
 refreshGithubSession();
