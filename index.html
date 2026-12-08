@@ -8,7 +8,7 @@
 <header class="topbar">
 <a class="brand" href="#" id="home-link"><span class="brand-mark">E</span><span>ETERYNX</span></a>
 <div class="world-meta"><span class="live-dot"></span><span id="world-name">MULTIVERSE HUB</span><span class="version">PLATFORM 0.2</span></div>
-<div class="top-actions"><button id="github-account-btn" class="icon-btn">Sign in with GitHub</button><button id="hub-btn" class="icon-btn">Worlds</button><button id="import-btn" class="icon-btn">Import .etx</button><button id="export-btn" class="primary-btn" disabled>Export</button><input id="file-input" type="file" accept=".etx,application/json" hidden/></div>
+<div class="top-actions"><button id="ai-studio-btn" class="icon-btn">AI Studio</button><button id="github-account-btn" class="icon-btn">Sign in with GitHub</button><button id="hub-btn" class="icon-btn">Worlds</button><button id="import-btn" class="icon-btn">Import .etx</button><button id="export-btn" class="primary-btn" disabled>Export</button><input id="file-input" type="file" accept=".etx,application/json" hidden/></div>
 </header>
 <main>
 <div id="viewport" aria-label="3D world viewport"></div>
@@ -31,6 +31,6 @@
 <div class="crosshair" aria-hidden="true"><i></i><b></b></div>
 <div class="bottom-hud"><span id="coordinates">X 0.0 Y 1.7 Z 0.0</span><span id="engine-status">WEBGL · INITIALIZING</span></div>
 <div class="mobile-controls" id="mobile-controls"><div class="joystick" id="joystick"><div class="stick" id="stick"></div></div><div class="look-hint">DRAG TO LOOK</div></div>
-<div class="toast" id="toast" role="status"></div>
+<section id="ai-studio" class="ai-studio hidden" aria-label="ETERYNX AI Studio"><div class="ai-studio-head"><div><div class="eyebrow">ETERYNX CREATOR TOOLS</div><h2>AI Studio</h2><p>Prepare world-building tasks with your preferred coding assistant.</p></div><button id="ai-studio-close" class="ai-close" aria-label="Close AI Studio">×</button></div><label for="ai-provider">Assistant</label><select id="ai-provider"><option value="opencode">OpenCode</option><option value="claude">Claude Code</option><option value="antigravity">Google Antigravity</option><option value="copilot">GitHub Copilot</option><option value="codex">ChatGPT Codex</option></select><label for="ai-task">What should the assistant build?</label><textarea id="ai-task" rows="5" placeholder="Example: Create a floating island with a village, bridges and glowing crystals."></textarea><div class="ai-context"><strong>Included context</strong><span id="ai-context-status">Current .etx world + ETERYNX engineering rules</span></div><div class="ai-studio-actions"><button id="ai-copy-prompt" class="github-action primary">Copy task + world context</button><button id="ai-open-provider" class="github-action">Open assistant ↗</button></div><p class="ai-disclaimer">This prepares a context-aware task for the selected tool. It does not run that provider inside the browser; direct in-panel AI chat needs a provider API or a local agent bridge.</p></section><div class="toast" id="toast" role="status"></div>
 </main><footer><span>ETERYNX MULTIVERSE</span><span>INDEPENDENT WORLDS. INFINITE POSSIBILITIES.</span><span>© 2026</span></footer></div>
 <script type="module" src="/src/main.js"></script></body></html>
