@@ -1,0 +1,28 @@
+{
+  "format": "eternyx-world",
+  "version": 1,
+  "world": {
+    "name": "Red Frontier",
+    "title": "Red Frontier",
+    "description": "A vast desert world of copper dunes and ancient formations.",
+    "seed": 2481,
+    "spawn": [
+      0,
+      1.7,
+      12
+    ],
+    "environment": {
+      "sky": "#d88d69",
+      "fog": "#c77c60",
+      "fogDensity": 0.008,
+      "ground": "#9b563d",
+      "terrain": "#b96b4d"
+    },
+    "palette": [
+      "#d98c5c",
+      "#e9b477",
+      "#7b473c",
+      "#e5c69a"
+    ]
+  }
+}
