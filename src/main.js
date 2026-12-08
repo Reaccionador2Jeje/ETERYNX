@@ -94,13 +94,17 @@ function renderGithubConnections(items){const target=$('#github-connected-list')
 async function connectGithubRepository(fullName){try{const result=await githubRequest('/api/github/connections',{method:'POST',body:JSON.stringify({full_name:fullName})});showToast('Connected '+result.repository.full_name);await loadGithubRepositories()}catch(error){showToast(error.message)}}
 async function refreshGithubSession(){if(!githubSession){setGithubUser(null);return}try{const result=await githubRequest('/api/auth/me');setGithubUser(result.user);await loadGithubRepositories()}catch{sessionStorage.removeItem(GITHUB_SESSION_KEY);githubSession='';setGithubUser(null)}}
 async function beginGithubDeviceFlow(){
+ const dialog=$('#github-device-dialog'),status=$('#github-device-status'),code=$('#github-device-code');
+ const buttons=[$('#github-login'),$('#github-account-btn')].filter(Boolean);
+ if(githubPollId)return;
+ buttons.forEach(button=>{button.disabled=true;button.setAttribute('aria-busy','true')});
+ dialog.classList.remove('hidden');code.textContent='…';status.textContent='Connecting securely to GitHub…';
  try{
-  const start=await githubRequest('/api/auth/github/device/start',{method:'POST'});
-  githubPollId=start.poll_id;
-  $('#github-device-code').textContent=start.user_code;
+  const start=await githubRequest('/api/auth/github/device/start',{method:'POST',signal:AbortSignal.timeout(15000)});
+  if(!start.poll_id||!start.user_code||!start.verification_uri)throw new Error('GitHub returned an incomplete device authorization response.');
+  githubPollId=start.poll_id;code.textContent=start.user_code;
   $('#github-device-link').href=start.verification_uri;
-  $('#github-device-status').textContent='Open GitHub, enter the code, and approve ETERYNX. This window will finish automatically.';
-  $('#github-device-dialog').classList.remove('hidden');
+  status.textContent='Open GitHub, enter the code, and approve ETERYNX. This window will finish automatically.';
   const poll=async()=>{
    if(!githubPollId)return;
    try{
@@ -108,13 +112,14 @@ async function beginGithubDeviceFlow(){
     if(result.pending){githubPollTimer=setTimeout(poll,Math.max(2,result.retry_after||start.interval)*1000);return}
     if(result.authenticated&&result.session_id){
      sessionStorage.setItem(GITHUB_SESSION_KEY,result.session_id);githubSession=result.session_id;githubPollId='';
-     $('#github-device-dialog').classList.add('hidden');setGithubUser(result.user);await loadGithubRepositories();showToast('GitHub connected successfully');return;
+     dialog.classList.add('hidden');setGithubUser(result.user);await loadGithubRepositories();showToast('GitHub connected successfully');return;
     }
-    throw new Error('GitHub authorization could not be completed.');
-   }catch(error){githubPollId='';$('#github-device-status').textContent=error.message;showToast(error.message)}
+    throw new Error(result.error?.message||'GitHub authorization could not be completed.');
+   }catch(error){githubPollId='';status.textContent='Authorization error: '+(error.message||'Unknown error');showToast(error.message||'GitHub authorization failed');}
   };
   githubPollTimer=setTimeout(poll,Math.max(2,start.interval)*1000);
- }catch(error){showToast(error.message)}
+ }catch(error){status.textContent='Could not start GitHub sign-in: '+(error.message||'Unknown error');showToast(error.message||'GitHub sign-in failed');}
+ finally{buttons.forEach(button=>{button.disabled=false;button.removeAttribute('aria-busy')})}
 }
 $('#github-login').addEventListener('click',beginGithubDeviceFlow);
 $('#github-device-copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('#github-device-code').textContent);$('#github-device-status').textContent='Code copied. Enter it on GitHub.'}catch{$('#github-device-status').textContent='Select and copy the code above.'}});
