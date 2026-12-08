@@ -4,7 +4,7 @@ import { spawn, spawnSync } from 'node:child_process';
 import { randomBytes, timingSafeEqual } from 'node:crypto';
 import { createInterface } from 'node:readline';
 import { resolve } from 'node:path';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 
 const HOST = '127.0.0.1';
 const PORT = Number(process.env.ETERYNX_BRIDGE_PORT || 4179);
@@ -88,7 +88,7 @@ function startTask(agentId, prompt) {
       'Make complete, tested changes. Report changed files and checks actually run.',
       'USER TASK:\\n' + prompt
     ].join('\\n\\n');
-    const child = spawn(agent.command, agent.args(fullPrompt), { cwd: ROOT, env: process.env, stdio: ['ignore', 'pipe', 'pipe'], shell: false });
+    const safeEnv = Object.fromEntries(['PATH','HOME','USER','LOGNAME','SHELL','TERM','LANG','LC_ALL','XDG_CONFIG_HOME','TMPDIR'].filter(key => process.env[key]).map(key => [key, process.env[key]]));\n    const child = spawn(agent.command, agent.args(fullPrompt), { cwd: ROOT, env: safeEnv, stdio: ['ignore', 'pipe', 'pipe'], shell: false });
     let settled = false;
     const finish = (status, error = null) => {
       if (settled) return;
