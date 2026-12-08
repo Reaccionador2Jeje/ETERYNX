@@ -23,6 +23,19 @@
       "#32d9d0",
       "#e66ab8",
       "#6b75d9"
+    ],
+    "portals": [
+      {
+        "id": "gate-red",
+        "label": "RED FRONTIER",
+        "target": "red-frontier",
+        "position": [
+          0,
+          2.5,
+          -12
+        ],
+        "color": "#d86bff"
+      }
     ]
   }
 }
