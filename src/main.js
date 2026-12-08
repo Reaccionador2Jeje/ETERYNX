@@ -241,6 +241,6 @@ function resize() {
 }
 new ResizeObserver(resize).observe(viewport);
 resize();
-fetch('/worlds/genesis.etx').then(r => { if (!r.ok) throw new Error('Sample world missing'); return r.json(); }).then(buildWorld).catch(() => showToast('Could not load Genesis world'));
+fetch(`${import.meta.env.BASE_URL}worlds/genesis.etx`).then(r => { if (!r.ok) throw new Error('Sample world missing'); return r.json(); }).then(buildWorld).catch(() => showToast('Could not load Genesis world'));
 engineStatus.textContent = 'WEBGL · RUNTIME READY';
 animate();
